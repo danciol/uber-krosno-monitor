@@ -3,7 +3,7 @@ name: Uber Eats -> arkusz
 on:
   schedule:
     # co 10 minut, 7:00-21:59 UTC (= 8-22 / 9-23 w Polsce); godziny pomiarów i tak pilnuje skrypt
-    - cron: "*/10 7-21 * * *"
+    - cron: "3,13,23,33,43,53 7-21 * * *"
   workflow_dispatch: {}   # ręczne uruchomienie z zakładki Actions
 
 concurrency:
