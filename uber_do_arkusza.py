@@ -120,6 +120,24 @@ def kwota(txt):
     return float(m.group(1).replace(",", ".")) if m else None
 
 
+def ocena_uber(o):
+    """Ocena i liczba ocen lokalu, np. ('4.7', '200+'). Szuka pola rating w obiekcie sklepu."""
+    r = o.get("rating")
+    teksty = []
+    if isinstance(r, dict):
+        teksty += [str(r.get("text") or ""), str(r.get("accessibilityText") or "")]
+    elif r:
+        teksty.append(str(r))
+    for m in (o.get("meta") or []) + (o.get("signposts") or []):
+        if isinstance(m, dict) and re.search(r"ocen|rating|★", str(m.get("accessibilityText") or m.get("text") or ""), re.I):
+            teksty += [str(m.get("text") or ""), str(m.get("accessibilityText") or "")]
+    caly = " ".join(teksty)
+    ocena = re.search(r"\b([1-5][.,]\d)\b", caly)
+    ile = re.search(r"\(?(\d[\d\s]*\+?)\)?\s*(?:ocen(?![a-ząę])|ratings?\b|reviews?\b)", caly, re.I) or re.search(r"\((\d[\d\s]*\+?)\)", caly)
+    return (ocena.group(1).replace(",", ".") if ocena else "",
+            re.sub(r"\s", "", ile.group(1)) if ile else "")
+
+
 def parsuj_uber(j, wynik=None, kolejnosc=None):
     wynik = {} if wynik is None else wynik
     kolejnosc = [] if kolejnosc is None else kolejnosc
@@ -150,7 +168,9 @@ def parsuj_uber(j, wynik=None, kolejnosc=None):
             mm = o.get("mapMarker") or {}
             opl = next((m.get("text") for m in meta if isinstance(m, dict)
                         and re.search(r"zł|pln", m.get("text") or "", re.I)), None)
+            ocena, oceny = ocena_uber(o)
             wynik[uuid] = {
+                "ocena": ocena, "ocenyTekst": oceny,
                 "oplata": kwota(opl),
                 "nazwa": str(tytul).strip(), "etaTekst": tekst or "", "etaMin": eta,
                 "status": status, "surge": False, "odleglosc": "",
