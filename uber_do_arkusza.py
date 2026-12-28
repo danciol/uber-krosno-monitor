@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -256,7 +257,16 @@ def main():
         return  # poza godzinami pomiarów – cicho kończymy
 
     try:
-        lokale, diag = pobierz_uber(u)
+        # Cloudflare czasem chwilowo blokuje serwery GitHuba – do 3 prób z przerwą
+        for proba in range(3):
+            try:
+                lokale, diag = pobierz_uber(u)
+                break
+            except Exception as e:
+                if proba == 2:
+                    raise
+                log(f"Próba {proba + 1} nieudana ({str(e)[:80]}), ponawiam za {20 * (proba + 1)} s")
+                time.sleep(20 * (proba + 1))
         otwarte = [l for l in lokale if l["etaMin"] is not None]
         log(f"OK: {len(lokale)} lokali, {len(otwarte)} z czasem dostawy  [{diag}]")
         if test:
