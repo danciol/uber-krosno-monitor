@@ -134,9 +134,13 @@ def ocena_uber(o):
             teksty += [str(m.get("text") or ""), str(m.get("accessibilityText") or "")]
     caly = " ".join(teksty)
     ocena = re.search(r"\b([1-5][.,]\d)\b", caly)
-    ile = re.search(r"\(?(\d[\d\s]*\+?)\)?\s*(?:ocen(?![a-ząę])|ratings?\b|reviews?\b)", caly, re.I) or re.search(r"\((\d[\d\s]*\+?)\)", caly)
-    return (ocena.group(1).replace(",", ".") if ocena else "",
-            re.sub(r"\s", "", ile.group(1)) if ile else "")
+    # np. "4.4 z 5 gwiazdek na podstawie ponad 200 recenzji" -> "200+"; "... 20 recenzji" -> "20"
+    ile = re.search(r"(ponad\s+|over\s+)?(\d[\d\s]*)(\+?)\s*(?:ocen(?![a-ząę])|recenzj|ratings?\b|reviews?\b)", caly, re.I) \
+        or re.search(r"\(()(\d[\d\s]*)(\+?)\)", caly)
+    liczba = ""
+    if ile:
+        liczba = re.sub(r"\s", "", ile.group(2)) + ("+" if (ile.group(1) or ile.group(3)) else "")
+    return (ocena.group(1).replace(",", ".") if ocena else "", liczba)
 
 
 def parsuj_uber(j, wynik=None, kolejnosc=None):
