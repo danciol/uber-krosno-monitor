@@ -91,14 +91,25 @@ def pobierz_ustawienia():
 
 
 def wyslij(lokale, blad=""):
-    r = requests.post(WEBAPP_URL, data=json.dumps({
-        "token": TOKEN, "platforma": "Uber Eats", "lokale": lokale, "blad": blad,
-    }), headers={"Content-Type": "text/plain;charset=utf-8"}, timeout=120)
-    r.raise_for_status()
-    odp = r.json()
-    if not odp.get("ok"):
-        raise RuntimeError("Apps Script: " + str(odp.get("blad")))
-    return odp
+    # Arkusz bywa chwilowo zajęty (w tej samej minucie zapisuje Glovo) i wtedy zwraca stronę
+    # błędu zamiast JSON-a – ponawiamy do 4 razy z przerwą.
+    ostatni = None
+    for proba in range(4):
+        if proba:
+            time.sleep(25 * proba)
+        try:
+            r = requests.post(WEBAPP_URL, data=json.dumps({
+                "token": TOKEN, "platforma": "Uber Eats", "lokale": lokale, "blad": blad,
+            }), headers={"Content-Type": "text/plain;charset=utf-8"}, timeout=120)
+            r.raise_for_status()
+            odp = r.json()
+            if not odp.get("ok"):
+                raise RuntimeError("Apps Script: " + str(odp.get("blad")))
+            return odp
+        except Exception as e:
+            ostatni = e
+            log(f"Wysyłka do arkusza – próba {proba + 1} nieudana: {str(e)[:80]}")
+    raise ostatni
 
 
 # ----------------------------- Uber -----------------------------
